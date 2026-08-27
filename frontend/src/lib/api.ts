@@ -11,17 +11,17 @@ export class API {
 
     try {
       const res = await fetch(`${this.baseUrl}${endpoint}`, { ...options, headers });
+      const text = await res.text();
       if (!res.ok) {
         let errorMsg = `HTTP Error ${res.status}`;
         try {
-          const errJson = await res.json();
-          errorMsg = errJson.error || errJson.message || JSON.stringify(errJson);
+          const errJson = JSON.parse(text);
+          errorMsg = errJson.error || errJson.message || text;
         } catch {
-          errorMsg = await res.text();
+          errorMsg = text || errorMsg;
         }
         throw new Error(errorMsg);
       }
-      const text = await res.text();
       return text ? JSON.parse(text) : {};
     } catch (e: any) {
       console.error(`API Error [${endpoint}]:`, e);
