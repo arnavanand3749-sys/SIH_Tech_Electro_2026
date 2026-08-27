@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --gov-navy: #0B1528;
+  --gov-card: #101E38;
+  --gov-border: #1E3356;
+  --saffron: #FF671F;
+  --green: #046A38;
+}
+
+body {
+  color: #F1F5F9;
+  background-color: #070D18;
+  background-image: linear-gradient(to bottom, #070D18 0%, #0A1426 100%);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Official Government Card Container */
+.gov-card {
+  background-color: #0E1A30;
+  border: 1px solid #1C2F50;
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
+}
+
+.gov-card:hover {
+  border-color: #2D4A77;
+}
+
+/* Tricolor Top Bar Accent */
+.tricolor-stripe {
+  height: 3px;
+  background: linear-gradient(90deg, #FF671F 0%, #FF671F 33.33%, #FFFFFF 33.33%, #FFFFFF 66.66%, #046A38 66.66%, #046A38 100%);
+}
+
+/* Custom crisp scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #070D18;
+}
+::-webkit-scrollbar-thumb {
+  background: #1C335C;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2D4A77;
+}

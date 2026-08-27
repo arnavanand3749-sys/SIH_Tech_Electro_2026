@@ -1,0 +1,184 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  fullName  String
+  role      String   // CITIZEN/OFFICER/ADMIN
+  aadhaarId String?  @unique
+  phone     String?
+  createdAt DateTime @default(now())
+
+  applications   Application[]
+  consentRecords ConsentRecord[]
+  masterIdentity MasterIdentity?
+  auditLogs      AuditLog[]
+  notifications  Notification[]
+}
+
+model Application {
+  id                String   @id @default(uuid())
+  applicationNumber String   @unique
+  userId            String
+  user              User     @relation(fields: [userId], references: [id])
+  type              String   // SCHOLARSHIP
+  status            String   // DRAFT/SUBMITTED/IN_PROGRESS/APPROVED/REJECTED/ON_HOLD
+  currentStep       Int      @default(0)
+  submittedData     String   // JSON
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  workflowExecutions WorkflowExecution[]
+  dataConflicts      DataConflict[]
+  exceptionQueues    ExceptionQueue[]
+}
+
+model WorkflowDefinition {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  steps       String   // JSON array of step configs
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  executions WorkflowExecution[]
+}
+
+model WorkflowExecution {
+  id                   String             @id @default(uuid())
+  applicationId        String
+  application          Application        @relation(fields: [applicationId], references: [id])
+  workflowDefinitionId String
+  workflowDefinition   WorkflowDefinition @relation(fields: [workflowDefinitionId], references: [id])
+  currentStepIndex     Int                @default(0)
+  status               String             // IN_PROGRESS/COMPLETED/FAILED/ON_HOLD
+  startedAt            DateTime           @default(now())
+  completedAt          DateTime?
+  stepResults          String             // JSON
+}
+
+model ConsentRecord {
+  id             String    @id @default(uuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id])
+  departmentName String
+  dataCategory   String
+  purpose        String
+  status         String    // PENDING/GRANTED/DENIED/REVOKED/EXPIRED
+  grantedAt      DateTime?
+  expiresAt      DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+}
+
+model MasterIdentity {
+  id                String   @id @default(uuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id])
+  aadhaarId         String   @unique
+  identityData      String   // JSON
+  lastSyncedAt      DateTime @default(now())
+  conflictsDetected Int      @default(0)
+}
+
+model DataMapping {
+  id              String  @id @default(uuid())
+  sourceDepartment String
+  sourceField     String
+  targetField     String
+  transformRule   String?
+  isAiSuggested   Boolean @default(false)
+  isApproved      Boolean @default(false)
+  confidence      Float?
+}
+
+model AuditLog {
+  id             String   @id @default(uuid())
+  userId         String?
+  user           User?    @relation(fields: [userId], references: [id])
+  action         String
+  resourceType   String
+  resourceId     String?
+  departmentName String?
+  details        String?  // JSON
+  ipAddress      String?
+  timestamp      DateTime @default(now())
+  success        Boolean  @default(true)
+}
+
+model DepartmentSystem {
+  id              String   @id @default(uuid())
+  name            String
+  code            String   @unique // IDENTITY/INCOME/EDUCATION/BANK
+  baseUrl         String
+  status          String   // HEALTHY/DEGRADED/DOWN
+  lastHealthCheck DateTime @default(now())
+  avgLatency      Int      @default(0)
+  successRate     Float    @default(1.0)
+  isActive        Boolean  @default(true)
+}
+
+model ApiCallLog {
+  id              String   @id @default(uuid())
+  departmentCode  String
+  endpoint        String
+  method          String
+  statusCode      Int
+  latencyMs       Int
+  requestPayload  String?  // JSON
+  responsePayload String?  // JSON
+  error           String?
+  timestamp       DateTime @default(now())
+  applicationId   String?
+}
+
+model Notification {
+  id                   String   @id @default(uuid())
+  userId               String
+  user                 User     @relation(fields: [userId], references: [id])
+  title                String
+  message              String
+  type                 String   // INFO/WARNING/ERROR/SUCCESS
+  isRead               Boolean  @default(false)
+  relatedApplicationId String?
+  createdAt            DateTime @default(now())
+}
+
+model DataConflict {
+  id            String      @id @default(uuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id])
+  field         String
+  department1   String
+  value1        String
+  department2   String
+  value2        String
+  status        String      // DETECTED/REVIEWING/RESOLVED
+  resolvedBy    String?
+  resolvedAt    DateTime?
+  createdAt     DateTime    @default(now())
+}
+
+model ExceptionQueue {
+  id              String      @id @default(uuid())
+  applicationId   String
+  application     Application @relation(fields: [applicationId], references: [id])
+  workflowStepName String
+  departmentCode  String?
+  errorType       String
+  errorMessage    String
+  retryCount      Int         @default(0)
+  maxRetries      Int         @default(3)
+  status          String      // QUEUED/RETRYING/FAILED/RESOLVED
+  nextRetryAt     DateTime?
+  createdAt       DateTime    @default(now())
+  resolvedAt      DateTime?
+}
